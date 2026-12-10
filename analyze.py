@@ -1,4 +1,6 @@
 import pandas as pd
+import matplotlib.pyplot as plt
+
 
 df = pd.read_csv("india_final.csv", low_memory=False)
 #print(df.shape)
@@ -19,9 +21,8 @@ rated = df[df["nutriscore_grade"].notna()]
 grade_result = rated.groupby("nutriscore_grade")[["sugars_100g", "salt_100g"]].median()
 grade_result["products"] = rated.groupby("nutriscore_grade").size()
 print(grade_result.round(2))
+print(rated.groupby("nutriscore_grade")[["sugars_100g", "salt_100g"]].count())
 
-
-import matplotlib.pyplot as plt
 
 grade_result["sugars_100g"].plot(kind="bar", rot=0)
 plt.title("Median sugar per 100 g by Nutri-Score grade\n(rated products only)")
@@ -53,3 +54,4 @@ plt.xlim(0, 2)
 plt.tight_layout()
 plt.savefig("salt_by_group.png")
 plt.show()
+
