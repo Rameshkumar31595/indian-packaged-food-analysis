@@ -4,7 +4,7 @@ Analysis of Indian packaged food products using Open Food Facts India data (Pyth
 
 ## Status
 
-Data extraction, cleaning and a first summary analysis (sugar and salt by food group and by Nutri-Score grade) are done. A PostgreSQL load, SQL analysis and a Power BI dashboard are next.
+Data extraction, cleaning and a first summary analysis (sugar and salt by food group and by Nutri-Score grade) are done, and the SQL stage now runs the same analysis in PostgreSQL. A Power BI dashboard is next.
 
 ## Data source
 
@@ -22,6 +22,8 @@ The data files are not stored in this repository (they are large). Download en.o
 6. analyze.py: the summary tables and the charts below.
 
 load.py is an early practice script (loads the first 300,000 rows of the raw file and counts Indian products). It is not part of the pipeline.
+
+The SQL stage is not a Python script. It lives in sql/food_analysis.sql and is described under SQL analysis below.
 
 ## Data after cleaning
 
@@ -80,6 +82,16 @@ Nutri-Score grade (sugar_by_grade.png). 5,394 products have a valid grade (about
 
 Median sugar and salt rise as the grade gets worse. Grades exist for only about one in five products, so this describes rated products, not all Indian packaged food.
 
+## SQL analysis
+
+The SQL stage runs in PostgreSQL 18 on a database called food_project. sql/food_analysis.sql creates the products table (22 columns), loads india_final.csv with COPY (25,778 rows) and runs the queries below. The table and the COPY command are commented out in the file, because the file path is local to the machine.
+
+1. Median sugar and median salt per food group, with percentile_cont. These recompute the pandas medians and match them: sugar 47.8, 32.4, 10.9, 5.1, 3.6, 3.4, 1.7 and salt 1.59, 0.62, 0.34, 0.12, 0.08, 0.05, 0.01. Salt can differ by 0.01 from the pandas table because Postgres rounds half up and pandas rounds half to even.
+2. Sugar and salt per Nutri-Score grade for rated products only (a 647, b 484, c 882, d 923, e 2,458). Median sugar is 1.60, 2.49, 5.10, 10.65 and 14.50 g, the same as the pandas table.
+3. The highest-sugar products in teaspoons (4 g of sugar is 1 teaspoon). Sugar and jaggery sit at the top of this list, so it is a check on the conversion rather than a finding.
+4. A first swaps query: a self-join on main_category_en compares a product only with products from the same category that have less sugar. pnns_groups_2 is too wide for this, because it files instant noodles under Cereals.
+5. products_scored, one view that defines the teaspoon values (4 g of sugar, 5.7 g of salt) and a UK FSA traffic-light level for each product, so the next stage does not repeat the maths. Sugar is high above 22.5 g per 100 g and low at 5 g or less; salt is high above 1.5 g and low at 0.3 g or less. A product with no value is marked unknown. By sugar level the 25,778 products are unknown 15,855, low 4,488, medium 3,040 and high 2,395.
+
 ## Limitations
 
 - Open Food Facts is crowd-sourced, so coverage and accuracy vary by product.
@@ -87,6 +99,5 @@ Median sugar and salt rise as the grade gets worse. Grades exist for only about 
 
 ## Next
 
-- Nutri-Score based healthier swaps
-- PostgreSQL load and SQL analysis
+- Nutri-Score based healthier swaps (the SQL stage has a first version that compares sugar within the same category)
 - Power BI dashboard
